@@ -1,0 +1,157 @@
+{
+  "key": "xgb",
+  "name": "XGBoost",
+  "features": [
+    "len_url",
+    "len_domain",
+    "len_directory",
+    "len_filename",
+    "len_params",
+    "url_dot",
+    "url_hyphen",
+    "url_underscore",
+    "url_slash",
+    "url_question",
+    "url_equal",
+    "url_at",
+    "url_ampersand",
+    "url_hash",
+    "url_percent",
+    "url_dollar",
+    "domain_dot",
+    "domain_hyphen",
+    "domain_underscore",
+    "domain_at",
+    "dir_dot",
+    "dir_hyphen",
+    "dir_slash",
+    "dir_underscore",
+    "params_dot",
+    "params_equal",
+    "params_ampersand",
+    "params_percent",
+    "url_digits",
+    "domain_digits",
+    "domain_vowels",
+    "domain_is_ip",
+    "num_subdomains",
+    "is_https",
+    "has_port",
+    "path_url_ratio",
+    "is_shortened",
+    "has_email",
+    "has_brand_keyword",
+    "has_suspicious_keyword",
+    "tls_valid"
+  ],
+  "n_features": 41,
+  "train_samples": 50909,
+  "test_samples": 24000,
+  "cv_folds": 10,
+  "cv_metrics": {
+    "accuracy": {
+      "mean": 0.973,
+      "std": 0.0021,
+      "per_fold": [
+        0.9727,
+        0.9713,
+        0.9743,
+        0.9711,
+        0.9735,
+        0.9764,
+        0.9768,
+        0.9715,
+        0.9719,
+        0.9703
+      ]
+    },
+    "precision": {
+      "mean": 0.9851,
+      "std": 0.0016,
+      "per_fold": [
+        0.9858,
+        0.985,
+        0.9883,
+        0.9825,
+        0.9837,
+        0.9838,
+        0.9869,
+        0.984,
+        0.9854,
+        0.9853
+      ]
+    },
+    "recall": {
+      "mean": 0.9655,
+      "std": 0.0037,
+      "per_fold": [
+        0.9643,
+        0.9625,
+        0.9646,
+        0.9646,
+        0.9679,
+        0.9732,
+        0.9707,
+        0.9639,
+        0.9632,
+        0.9604
+      ]
+    },
+    "f1": {
+      "mean": 0.9752,
+      "std": 0.002,
+      "per_fold": [
+        0.9749,
+        0.9736,
+        0.9763,
+        0.9735,
+        0.9757,
+        0.9785,
+        0.9788,
+        0.9738,
+        0.9742,
+        0.9727
+      ]
+    },
+    "roc_auc": {
+      "mean": 0.9955,
+      "std": 0.0007,
+      "per_fold": [
+        0.9954,
+        0.995,
+        0.9964,
+        0.9948,
+        0.9962,
+        0.9964,
+        0.9963,
+        0.9944,
+        0.9957,
+        0.9948
+      ]
+    },
+    "fpr": {
+      "mean": 0.0179,
+      "std": 0.002,
+      "per_fold": [
+        0.017,
+        0.0179,
+        0.014,
+        0.021,
+        0.0196,
+        0.0196,
+        0.0157,
+        0.0192,
+        0.0175,
+        0.0175
+      ]
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.9755,
+    "precision": 0.9836,
+    "recall": 0.9672,
+    "f1": 0.9753,
+    "roc_auc": 0.996,
+    "fpr": 0.0162
+  }
+}

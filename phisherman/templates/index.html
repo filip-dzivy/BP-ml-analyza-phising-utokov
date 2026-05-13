@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="sk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phisherman — URL Threat Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0d12;
+            --bg2: #0f1318;
+            --bg3: #151b22;
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #e8eaf0;
+            --text-muted: #6b7280;
+            --text-dim: #3d4450;
+            --accent: #00e5a0;
+            --accent-glow: rgba(0, 229, 160, 0.3);
+            --danger: #ff4d6d;
+            --danger-dim: rgba(255, 77, 109, 0.12);
+            --warning: #ffb347;
+            --warning-dim: rgba(255, 179, 71, 0.1);
+            --info: #60a5fa;
+            --info-dim: rgba(96, 165, 250, 0.1);
+            --mono: 'Space Mono', monospace;
+            --sans: 'DM Sans', sans-serif;
+            --r: 10px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            font-size: 15px;
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 229, 160, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 160, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrap {
+            position: relative;
+            z-index: 1;
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 48px;
+        }
+
+        .logo { font-family: var(--mono); font-size: 18px; color: var(--accent); letter-spacing: -0.5px; }
+        .logo span { color: var(--text-muted); }
+
+        .badge {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .hero { margin-bottom: 32px; }
+        h1 {
+            font-family: var(--mono);
+            font-size: clamp(28px, 5vw, 44px);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -1px;
+            color: var(--text);
+            margin-bottom: 14px;
+        }
+        h1 em { font-style: normal; color: var(--accent); }
+        .subtitle { color: var(--text-muted); font-size: 15px; max-width: 480px; }
+
+        /* ── Model selector ── */
+        .model-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .model-tab {
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg2);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all .15s;
+            letter-spacing: 0.3px;
+        }
+
+        .model-tab:hover { border-color: var(--accent-glow); color: var(--text); }
+
+        .model-tab.active {
+            background: rgba(0, 229, 160, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .model-tab.unavailable {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        /* ── Analyzer ── */
+        .analyzer {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 32px;
+        }
+
+        .input-row { display: flex; gap: 10px; align-items: stretch; }
+
+        .url-input {
+            flex: 1;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 14px 18px;
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text);
+            outline: none;
+            transition: border-color .2s;
+        }
+        .url-input::placeholder { color: var(--text-dim); }
+        .url-input:focus { border-color: var(--accent-glow); box-shadow: 0 0 0 3px rgba(0,229,160,.08); }
+
+        .scan-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: var(--r);
+            padding: 14px 28px;
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: opacity .15s, transform .1s;
+            white-space: nowrap;
+        }
+        .scan-btn:hover { opacity: 0.88; }
+        .scan-btn:active { transform: scale(0.98); }
+        .scan-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .progress { height: 2px; background: var(--border); border-radius: 2px; margin-top: 20px; overflow: hidden; display: none; }
+        .progress.active { display: block; }
+        .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width .3s ease; box-shadow: 0 0 8px var(--accent-glow); }
+        .progress-label { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-top: 8px; display: none; }
+        .progress-label.active { display: block; }
+
+        #result { display: none; }
+        #result.visible { display: block; }
+
+        .verdict-banner {
+            border-radius: 12px; padding: 24px 28px; margin-bottom: 20px;
+            border: 1px solid; display: flex; align-items: center; gap: 20px;
+        }
+        .verdict-banner.safe    { background: rgba(0,229,160,.06);  border-color: rgba(0,229,160,.25); }
+        .verdict-banner.phishing{ background: var(--danger-dim);    border-color: rgba(255,77,109,.3); }
+        .verdict-banner.suspicious{ background: var(--warning-dim); border-color: rgba(255,179,71,.3); }
+
+        .verdict-icon {
+            width: 52px; height: 52px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; flex-shrink: 0;
+        }
+        .verdict-banner.safe     .verdict-icon { background: rgba(0,229,160,.12); }
+        .verdict-banner.phishing .verdict-icon { background: rgba(255,77,109,.12); }
+        .verdict-banner.suspicious .verdict-icon { background: rgba(255,179,71,.12); }
+
+        .verdict-title { font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+        .verdict-banner.safe     .verdict-title { color: var(--accent); }
+        .verdict-banner.phishing .verdict-title { color: var(--danger); }
+        .verdict-banner.suspicious .verdict-title { color: var(--warning); }
+
+        .verdict-meta { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+        .verdict-url  { font-family: var(--mono); font-size: 12px; color: var(--text-muted); word-break: break-all; }
+
+        .gauge-row { display: flex; gap: 16px; margin-bottom: 20px; }
+        .gauge-card { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 18px 20px; }
+        .gauge-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; font-family: var(--mono); margin-bottom: 10px; }
+        .gauge-val { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 10px; }
+        .gauge-track { height: 4px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+        .gauge-fill  { height: 100%; border-radius: 4px; transition: width .6s ease; }
+
+        .section-title { font-family: var(--mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+        .signals-grid { display: flex; flex-direction: column; gap: 7px; margin-bottom: 20px; }
+        .signal { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+        .signal.danger  { background: var(--danger-dim); color: #ff8098; }
+        .signal.warning { background: var(--warning-dim); color: #ffcb7a; }
+        .signal.info    { background: var(--info-dim); color: var(--info); }
+        .signal.ok      { background: rgba(0,229,160,.06); color: var(--accent); }
+        .signal-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+        .signal.danger  .signal-dot { background: var(--danger); }
+        .signal.warning .signal-dot { background: var(--warning); }
+        .signal.info    .signal-dot { background: var(--info); }
+        .signal.ok      .signal-dot { background: var(--accent); }
+
+        .features-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 20px; }
+        .feat { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+        .feat-name { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+        .feat-val  { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+        .feat-val.ok      { color: var(--accent); }
+        .feat-val.bad     { color: var(--danger); }
+        .feat-val.warn    { color: var(--warning); }
+        .feat-val.neutral { color: var(--text); }
+
+        /* ── Stats bar ── */
+        .stats-bar {
+            display: flex; gap: 24px; padding: 18px 22px;
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: var(--r); margin-top: 40px;
+            flex-wrap: wrap;
+        }
+        .stat { flex: 1; min-width: 80px; }
+        .stat-val { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); }
+        .stat-lbl { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ── Plots section ── */
+        .plots-section { margin-top: 40px; }
+        .plots-title {
+            font-family: var(--mono); font-size: 12px; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;
+        }
+        .plots-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .plot-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color .2s;
+            text-decoration: none;
+        }
+        .plot-card:hover { border-color: rgba(0,229,160,.3); }
+        .plot-card img {
+            width: 100%;
+            display: block;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            object-position: top;
+        }
+        .plot-label {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            padding: 8px 12px;
+            border-top: 1px solid var(--border);
+            letter-spacing: 0.3px;
+        }
+
+        /* ── Model info bar ── */
+        .model-info {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 10px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .model-info span { color: var(--text); }
+
+        .no-signals {
+            padding: 14px; text-align: center; color: var(--accent);
+            font-family: var(--mono); font-size: 13px;
+            background: rgba(0,229,160,.05); border-radius: 8px;
+        }
+
+        .error-box {
+            background: var(--danger-dim);
+            border: 1px solid rgba(255,77,109,.25);
+            border-radius: 10px; padding: 16px 20px;
+            color: #ff8098; font-family: var(--mono); font-size: 13px; display: none;
+        }
+        .error-box.visible { display: block; }
+
+        @media (max-width: 620px) {
+            .input-row { flex-direction: column; }
+            .features-grid { grid-template-columns: repeat(2,1fr); }
+            .gauge-row { flex-direction: column; }
+            .stats-bar { gap: 16px; }
+            .plots-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="wrap">
+
+    <header>
+        <div class="logo">phisher<span>man</span></div>
+        <div class="badge" id="headerBadge">v4.0 · 80k URL</div>
+    </header>
+
+    <div class="hero">
+        <h1>URL <em>threat</em><br>analyzer</h1>
+        <p class="subtitle">Detekcia phishingu pomocou strojového učenia. Vlastný dataset 80 000 URL, porovnanie 4 modelov.</p>
+    </div>
+
+    <!-- Model selector -->
+    <div class="model-selector" id="modelSelector"></div>
+    <div class="model-info" id="modelInfo"></div>
+
+    <div style="margin-top:20px"></div>
+
+    <div class="analyzer">
+        <div class="input-row">
+            <input class="url-input" id="urlInput" type="text"
+                placeholder="https://example.com/path?param=value"
+                autocomplete="off" spellcheck="false">
+            <button class="scan-btn" id="scanBtn">SCAN</button>
+        </div>
+        <div class="progress" id="progressBar">
+            <div class="progress-bar" id="progressFill"></div>
+        </div>
+        <div class="progress-label" id="progressLabel">Extrahujem príznaky…</div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div id="result">
+        <div class="verdict-banner" id="verdictBanner">
+            <div class="verdict-icon" id="verdictIcon"></div>
+            <div>
+                <div class="verdict-title" id="verdictTitle"></div>
+                <div class="verdict-url" id="verdictUrl"></div>
+                <div class="verdict-meta" id="verdictMeta"></div>
+            </div>
+        </div>
+
+        <div class="gauge-row">
+            <div class="gauge-card">
+                <div class="gauge-label">Phishing riziko</div>
+                <div class="gauge-val" id="gaugePhish">—</div>
+                <div class="gauge-track"><div class="gauge-fill" id="gaugeFill" style="width:0%"></div></div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-label">Pravdepodobnosť legitimity</div>
+                <div class="gauge-val" id="gaugeLegit">—</div>
+                <div class="gauge-track"><div class="gauge-fill" id="gaugeFill2" style="width:0%;background:var(--accent)"></div></div>
+            </div>
+        </div>
+
+        <div class="section-title">Detegované signály</div>
+        <div class="signals-grid" id="signalsGrid"></div>
+
+        <div class="section-title">Príznaky URL</div>
+        <div class="features-grid" id="featuresGrid"></div>
+    </div>
+
+    <!-- Stats bar (dynamic) -->
+    <div class="stats-bar" id="statsBar">
+        <div class="stat"><div class="stat-val">80 000</div><div class="stat-lbl">URL v datasete</div></div>
+        <div class="stat"><div class="stat-val" id="statFeatures">41</div><div class="stat-lbl">Príznakov</div></div>
+        <div class="stat"><div class="stat-val" id="statAccuracy">—</div><div class="stat-lbl">Presnosť</div></div>
+        <div class="stat"><div class="stat-val" id="statF1">—</div><div class="stat-lbl">F1-score</div></div>
+        <div class="stat"><div class="stat-val" id="statAuc">—</div><div class="stat-lbl">ROC AUC</div></div>
+        <div class="stat"><div class="stat-val" id="statFpr">—</div><div class="stat-lbl">FPR</div></div>
+    </div>
+
+    <!-- Plots section -->
+    <div class="plots-section">
+        <div class="plots-title">Vizualizácie — klikni pre plnú veľkosť</div>
+        <div class="plots-grid" id="plotsGrid"></div>
+    </div>
+
+</div>
+
+<script>
+const urlInput    = document.getElementById('urlInput');
+const scanBtn     = document.getElementById('scanBtn');
+const progressBar = document.getElementById('progressBar');
+const progressFill= document.getElementById('progressFill');
+const progressLabel=document.getElementById('progressLabel');
+const result      = document.getElementById('result');
+const errorBox    = document.getElementById('errorBox');
+
+const STAGES = [
+    [15, 'Parsovanie URL…'],
+    [35, 'Extrahujem lexikálne príznaky…'],
+    [55, 'DNS lookup…'],
+    [75, 'TLS overenie…'],
+    [88, 'Klasifikujem modelom…'],
+    [97, 'Spracovávam výsledky…'],
+];
+let progressTimer = null, stageIdx = 0;
+
+function startProgress() {
+    stageIdx = 0;
+    progressBar.classList.add('active');
+    progressLabel.classList.add('active');
+    progressFill.style.width = '0%';
+    progressLabel.textContent = STAGES[0][1];
+    progressTimer = setInterval(() => {
+        if (stageIdx < STAGES.length - 1) {
+            stageIdx++;
+            progressFill.style.width = STAGES[stageIdx][0] + '%';
+            progressLabel.textContent = STAGES[stageIdx][1];
+        }
+    }, 900);
+}
+
+function stopProgress() {
+    clearInterval(progressTimer);
+    progressFill.style.width = '100%';
+    setTimeout(() => {
+        progressBar.classList.remove('active');
+        progressLabel.classList.remove('active');
+    }, 400);
+}
+
+function pct(v) { return (v * 100).toFixed(1) + '%'; }
+function yn(v)  { return v ? 'ÁNO' : 'NIE'; }
+
+// ── Model management ─────────────────────────────────────────
+let activeModel = 'rf';
+const MODEL_NAMES = { rf: 'Random Forest', lr: 'Logistic Regression', dt: 'Decision Tree', xgb: 'XGBoost' };
+
+async function loadModels() {
+    try {
+        const res  = await fetch('/api/models');
+        const data = await res.json();
+        activeModel = data.active;
+        renderModelTabs(data.models, data.active);
+        updateModelInfo(data.models[data.active]);
+        renderPlots(data.active);
+    } catch (e) {
+        console.warn('Nepodarilo sa načítať modely:', e);
+    }
+}
+
+async function loadStats() {
+    try {
+        const res  = await fetch('/api/stats');
+        const data = await res.json();
+        if (!data.model_loaded) return;
+        document.getElementById('statFeatures').textContent = data.n_features || '—';
+        document.getElementById('statAccuracy').textContent = data.accuracy   || '—';
+        document.getElementById('statF1').textContent       = data.f1         || '—';
+        document.getElementById('statAuc').textContent      = data.roc_auc    || '—';
+        document.getElementById('statFpr').textContent      = data.fpr        || '—';
+        document.getElementById('headerBadge').textContent  = `v4.0 · ${data.model_name} · 80k URL`;
+    } catch(e) {}
+}
+
+function renderModelTabs(models, active) {
+    const sel = document.getElementById('modelSelector');
+    sel.innerHTML = '';
+    const order = ['rf', 'lr', 'dt', 'xgb'];
+    order.forEach(key => {
+        const m   = models[key];
+        if (!m) return;
+        const btn = document.createElement('button');
+        btn.className = 'model-tab' + (key === active ? ' active' : '') + (!m.loaded ? ' unavailable' : '');
+        btn.textContent = m.name;
+        btn.title = m.loaded ? `${m.name} — Accuracy: ${m.metrics ? (m.metrics.accuracy*100).toFixed(1)+'%' : 'N/A'}` : 'Model nie je dostupný';
+        if (m.loaded) {
+            btn.onclick = () => switchModel(key);
+        }
+        sel.appendChild(btn);
+    });
+}
+
+function updateModelInfo(m) {
+    if (!m || !m.metrics) return;
+    const mt = m.metrics;
+    document.getElementById('modelInfo').innerHTML =
+        `Aktívny model: <span>${m.name}</span> &nbsp;·&nbsp; ` +
+        `Accuracy: <span>${(mt.accuracy*100).toFixed(2)}%</span> &nbsp;·&nbsp; ` +
+        `F1: <span>${(mt.f1*100).toFixed(2)}%</span> &nbsp;·&nbsp; ` +
+        `AUC: <span>${(mt.roc_auc*100).toFixed(2)}%</span> &nbsp;·&nbsp; ` +
+        `FPR: <span>${(mt.fpr*100).toFixed(2)}%</span>`;
+}
+
+async function switchModel(key) {
+    if (key === activeModel) return;
+    try {
+        const res  = await fetch('/api/models/switch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: key }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            activeModel = key;
+            await loadModels();
+            await loadStats();
+        }
+    } catch (e) {
+        console.error('Switch model zlyhal:', e);
+    }
+}
+
+function renderPlots(activeKey) {
+    const grid = document.getElementById('plotsGrid');
+    const plots = [
+        { file: 'roc_curve.png', label: 'ROC krivka — všetky modely' },
+        { file: 'pr_curve.png',  label: 'Precision-Recall — všetky modely' },
+        { file: `fi_${activeKey}.png`, label: `Feature Importance — ${MODEL_NAMES[activeKey] || activeKey}` },
+        { file: 'fi_rf.png',  label: 'Feature Importance — Random Forest' },
+        { file: 'fi_dt.png',  label: 'Feature Importance — Decision Tree' },
+        { file: 'fi_xgb.png', label: 'Feature Importance — XGBoost' },
+    ];
+
+    // Deduplicate (active model FI might overlap with one below)
+    const seen = new Set();
+    const unique = plots.filter(p => {
+        if (seen.has(p.file)) return false;
+        seen.add(p.file);
+        return true;
+    });
+
+    grid.innerHTML = unique.map(p => `
+        <a class="plot-card" href="/static/plots/${p.file}" target="_blank">
+            <img src="/static/plots/${p.file}" alt="${p.label}"
+                 onerror="this.closest('.plot-card').style.display='none'">
+            <div class="plot-label">${p.label}</div>
+        </a>
+    `).join('');
+}
+
+// ── Scan ─────────────────────────────────────────────────────
+function render(data) {
+    const banner = document.getElementById('verdictBanner');
+    const cls = data.is_phishing ? 'phishing' : (data.risk_level === 'medium' ? 'suspicious' : 'safe');
+    banner.className = 'verdict-banner ' + cls;
+    document.getElementById('verdictIcon').textContent =
+        data.is_phishing ? '⚠' : (data.risk_level === 'medium' ? '?' : '✓');
+    document.getElementById('verdictTitle').textContent =
+        data.is_phishing ? 'PHISHING DETEGOVANÝ' : (data.risk_level === 'medium' ? 'PODOZRIVÁ URL' : 'LEGITÍMNA URL');
+    document.getElementById('verdictUrl').textContent = data.url;
+    document.getElementById('verdictMeta').textContent = `Model: ${data.active_model_name || activeModel}`;
+
+    const ph    = data.phishing_probability;
+    const lg    = data.legitimate_probability;
+    const color = ph > 0.65 ? 'var(--danger)' : ph > 0.35 ? 'var(--warning)' : 'var(--accent)';
+    const gp    = document.getElementById('gaugePhish');
+    gp.textContent = pct(ph); gp.style.color = color;
+    document.getElementById('gaugeFill').style.cssText = `width:${pct(ph)};background:${color}`;
+    document.getElementById('gaugeLegit').textContent = pct(lg);
+    document.getElementById('gaugeFill2').style.width = pct(lg);
+
+    const sg = document.getElementById('signalsGrid');
+    sg.innerHTML = '';
+    if (data.signals && data.signals.length > 0) {
+        data.signals.forEach(s => {
+            const el = document.createElement('div');
+            el.className = 'signal ' + s.type;
+            el.innerHTML = `<span class="signal-dot"></span>${s.text}`;
+            sg.appendChild(el);
+        });
+    } else {
+        sg.innerHTML = '<div class="no-signals">✓ Žiadne podozrivé signály neboli detegované</div>';
+    }
+
+    const fg = document.getElementById('featuresGrid');
+    fg.innerHTML = '';
+    const f = data.features;
+    const rows = [
+        ['Dĺžka URL',         f.url_length,        f.url_length > 75 ? 'warn' : 'ok'],
+        ['Dĺžka domény',      f.len_domain,        f.len_domain > 30 ? 'warn' : 'ok'],
+        ['Počet lomiek',      f.url_slash,          f.url_slash > 6 ? 'warn' : 'ok'],
+        ['Pomlčky v doméne',  f.domain_hyphen,     f.domain_hyphen > 2 ? 'warn' : 'ok'],
+        ['Číslice v URL',     f.url_digits,         'neutral'],
+        ['Subdomény',         f.num_subdomains,    f.num_subdomains > 2 ? 'warn' : 'ok'],
+        ['HTTPS',             yn(f.is_https),      f.is_https ? 'ok' : 'bad'],
+        ['IP v doméne',       yn(f.has_ip),        f.has_ip ? 'bad' : 'ok'],
+        ['Skrátená URL',      yn(f.is_shortened),  f.is_shortened ? 'warn' : 'ok'],
+        ['@ v URL',           yn(f.has_at),        f.has_at ? 'bad' : 'ok'],
+        ['Email v URL',       yn(f.has_email_in_url), f.has_email_in_url ? 'bad' : 'ok'],
+        ['Značka v URL',      yn(f.has_brand_keyword), f.has_brand_keyword ? 'warn' : 'ok'],
+        ['Podoz. kľúčslovo',  yn(f.has_suspicious_kw), f.has_suspicious_kw ? 'warn' : 'ok'],
+        ['Port v URL',        yn(f.has_port),      f.has_port ? 'warn' : 'ok'],
+        ['DNS A záznamy',     f.dns_a_count,        f.dns_a_count === 0 ? 'bad' : 'ok'],
+        ['DNS NS záznamy',    f.dns_ns_count,       f.dns_ns_count === 0 ? 'warn' : 'ok'],
+        ['DNS MX záznamy',    f.dns_mx_count,       'neutral'],
+        ['SPF záznam',        yn(f.dns_has_spf),   f.dns_has_spf ? 'ok' : 'warn'],
+        ['TLS certifikát',    yn(f.tls_valid),     f.tls_valid ? 'ok' : 'bad'],
+    ];
+    rows.forEach(([name, val, cls]) => {
+        const el = document.createElement('div');
+        el.className = 'feat';
+        el.innerHTML = `<span class="feat-name">${name}</span><span class="feat-val ${cls}">${val}</span>`;
+        fg.appendChild(el);
+    });
+
+    result.classList.add('visible');
+}
+
+async function scan() {
+    const url = urlInput.value.trim();
+    if (!url) { urlInput.focus(); return; }
+
+    scanBtn.disabled = true;
+    errorBox.classList.remove('visible');
+    result.classList.remove('visible');
+    startProgress();
+
+    try {
+        const res  = await fetch('/api/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        stopProgress();
+        if (data.success) {
+            render(data);
+        } else {
+            errorBox.textContent = 'Chyba: ' + data.error;
+            errorBox.classList.add('visible');
+        }
+    } catch (e) {
+        stopProgress();
+        errorBox.textContent = 'Sieťová chyba: ' + e.message;
+        errorBox.classList.add('visible');
+    } finally {
+        scanBtn.disabled = false;
+    }
+}
+
+scanBtn.addEventListener('click', scan);
+urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') scan(); });
+
+// Init
+urlInput.value = 'https://www.google.com';
+loadModels();
+loadStats();
+</script>
+</body>
+</html>

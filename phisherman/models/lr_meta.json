@@ -1,0 +1,157 @@
+{
+  "key": "lr",
+  "name": "Logistic Regression",
+  "features": [
+    "len_url",
+    "len_domain",
+    "len_directory",
+    "len_filename",
+    "len_params",
+    "url_dot",
+    "url_hyphen",
+    "url_underscore",
+    "url_slash",
+    "url_question",
+    "url_equal",
+    "url_at",
+    "url_ampersand",
+    "url_hash",
+    "url_percent",
+    "url_dollar",
+    "domain_dot",
+    "domain_hyphen",
+    "domain_underscore",
+    "domain_at",
+    "dir_dot",
+    "dir_hyphen",
+    "dir_slash",
+    "dir_underscore",
+    "params_dot",
+    "params_equal",
+    "params_ampersand",
+    "params_percent",
+    "url_digits",
+    "domain_digits",
+    "domain_vowels",
+    "domain_is_ip",
+    "num_subdomains",
+    "is_https",
+    "has_port",
+    "path_url_ratio",
+    "is_shortened",
+    "has_email",
+    "has_brand_keyword",
+    "has_suspicious_keyword",
+    "tls_valid"
+  ],
+  "n_features": 41,
+  "train_samples": 50909,
+  "test_samples": 24000,
+  "cv_folds": 10,
+  "cv_metrics": {
+    "accuracy": {
+      "mean": 0.8687,
+      "std": 0.0037,
+      "per_fold": [
+        0.8727,
+        0.8676,
+        0.87,
+        0.868,
+        0.8751,
+        0.8635,
+        0.8651,
+        0.8658,
+        0.8731,
+        0.8658
+      ]
+    },
+    "precision": {
+      "mean": 0.9119,
+      "std": 0.0051,
+      "per_fold": [
+        0.918,
+        0.9017,
+        0.9112,
+        0.9108,
+        0.9184,
+        0.9084,
+        0.9129,
+        0.9063,
+        0.9168,
+        0.9149
+      ]
+    },
+    "recall": {
+      "mean": 0.8426,
+      "std": 0.0058,
+      "per_fold": [
+        0.8439,
+        0.8521,
+        0.8461,
+        0.8425,
+        0.8482,
+        0.8361,
+        0.8343,
+        0.8432,
+        0.8461,
+        0.8336
+      ]
+    },
+    "f1": {
+      "mean": 0.8759,
+      "std": 0.0036,
+      "per_fold": [
+        0.8794,
+        0.8762,
+        0.8774,
+        0.8753,
+        0.8819,
+        0.8707,
+        0.8718,
+        0.8736,
+        0.88,
+        0.8724
+      ]
+    },
+    "roc_auc": {
+      "mean": 0.9664,
+      "std": 0.0011,
+      "per_fold": [
+        0.9676,
+        0.9643,
+        0.9675,
+        0.9653,
+        0.9675,
+        0.9654,
+        0.9661,
+        0.9662,
+        0.9674,
+        0.9665
+      ]
+    },
+    "fpr": {
+      "mean": 0.0995,
+      "std": 0.0066,
+      "per_fold": [
+        0.0921,
+        0.1135,
+        0.1008,
+        0.1008,
+        0.0921,
+        0.103,
+        0.0973,
+        0.1065,
+        0.0938,
+        0.0948
+      ]
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.8685,
+    "precision": 0.8949,
+    "recall": 0.8352,
+    "f1": 0.864,
+    "roc_auc": 0.9656,
+    "fpr": 0.0981
+  }
+}
